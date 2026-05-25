@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TikTok — загрузка видео и фото, полный функционал</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        body {
+            background-color: #000;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+            touch-action: pan-y;
+        }
+        button, div, i, span, .action-btn, .subscribe-btn, .nav-item, .header-icon, .register-top-btn {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            user-select: none;
+        }
+        .tiktok-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+            background: #000;
+        }
+        .video-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            scroll-snap-align: start;
+            background-color: #000;
+            overflow: hidden;
+        }
+        .media-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+        .video-gradient {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 50%, transparent 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+        .right-actions {
+            position: absolute;
+            bottom: 110px;
+            right: 12px;
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: transform 0.1s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .action-btn:active { transform: scale(0.88); }
+        .action-icon {
+            background: rgba(0,0,0,0.45);
+            backdrop-filter: blur(10px);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 27px;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+        .action-count {
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+        .avatar-section {
+            position: absolute;
+            bottom: 200px;
+            right: 12px;
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 9px;
+        }
+        .avatar-ring {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fe2c55, #25F4EE);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .avatar-ring:active { transform: scale(0.94); }
+        .avatar-img {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 2px solid #000;
+            object-fit: cover;
+        }
+        .subscribe-btn {
+            background: #fe2c55;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 15px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+            transition: all 0.12s ease;
+        }
+        .subscribe-btn:active { transform: scale(0.94); }
+        .subscribed-state { background: #3a3a3c; color: #e8e8e8; }
+        .video-info {
+            position: absolute;
+            bottom: 26px;
+            left: 16px;
+            right: 85px;
+            z-index: 20;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            text-shadow: 0 1px 5px rgba(0,0,0,0.7);
+        }
+        .author-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+        .author-name { font-weight: 700; font-size: 16px; }
+        .verified-badge { color: #20D5EC; font-size: 14px; }
+        .caption-text { font-size: 14px; line-height: 1.35; }
+        .music-info { font-size: 13px; display: flex; gap: 7px; align-items: center; color: #f1f1f1; }
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 45;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent);
+            pointer-events: auto;
+        }
+        .logo-tiktok { display: flex; align-items: baseline; gap: 2px; }
+        .logo-tik { font-weight: 800; font-size: 29px; color: white; }
+        .logo-tok { font-weight: 800; font-size: 29px; color: #25F4EE; }
+        .header-icons { display: flex; align-items: center; gap: 20px; }
+        .header-icon { color: white; font-size: 24px; cursor: pointer; filter: drop-shadow(0 1px 3px black); transition: transform 0.1s; }
+        .header-icon:active { transform: scale(0.92); }
+        .register-top-btn {
+            background: #fe2c55;
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            padding: 8px 22px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.1s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .register-top-btn:active { transform: scale(0.95); }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(25px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 20px 18px;
+            z-index: 45;
+            border-top: 0.5px solid rgba(255,255,255,0.08);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            color: #aaa;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .nav-item i { font-size: 24px; }
+        .nav-item:active { transform: scale(0.92); }
+        .nav-item.active { color: white; }
+        .upload-nav {
+            background: #fe2c55;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: -14px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.4);
+        }
+        .upload-nav:active { transform: scale(0.92); }
+        .upload-nav i { font-size: 24px; color: white; }
+        .modal-full {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.25s ease;
+            overflow-y: auto;
+        }
+        .modal-full.active { visibility: visible; opacity: 1; }
+        .modal-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #111;
+            border-bottom: 1px solid #2c2c2c;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .modal-header h3 { color: white; font-size: 20px; }
+        .close-modal-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: white;
+            cursor: pointer;
+        }
+        .modal-content { padding: 20px; color: white; }
+        .comment-item, .friend-item, .notif-item {
+            display: flex;
+            gap: 14px;
+            padding: 14px 0;
+            border-bottom: 0.5px solid #2c2c2e;
+            align-items: center;
+        }
+        .avatar-small {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fe2c55, #ff7b2c);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+        .comment-text { flex: 1; }
+        .comment-name { font-weight: 700; font-size: 14px; }
+        .comment-time { font-size: 11px; color: #aaa; margin-top: 4px; }
+        .modal-input {
+            width: 100%;
+            padding: 14px 20px;
+            background: #1c1c1e;
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-size: 15px;
+            margin: 16px 0;
+            outline: none;
+        }
+        .modal-send {
+            background: #fe2c55;
+            border: none;
+            padding: 14px;
+            border-radius: 30px;
+            color: white;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.1s;
+        }
+        .modal-send:active { transform: scale(0.97); }
+        .register-card {
+            background: #121212;
+            border-radius: 32px;
+            padding: 32px;
+            margin-top: 40px;
+        }
+        .register-card input {
+            width: 100%;
+            padding: 14px 18px;
+            margin: 10px 0;
+            background: #2c2c2e;
+            border-radius: 30px;
+            border: none;
+            color: white;
+            font-size: 16px;
+            outline: none;
+        }
+        .tiktok-container::-webkit-scrollbar { display: none; }
+        .upload-preview {
+            display: flex;
+            gap: 16px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .upload-preview-item {
+            background: #1c1c1e;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.1s;
+            width: calc(33% - 11px);
+        }
+        .upload-preview-item:active { transform: scale(0.96); background: #2c2c2e; }
+        .upload-preview-item i { font-size: 40px; color: #fe2c55; margin-bottom: 8px; display: block; }
+        .upload-preview-item span { font-size: 12px; color: #aaa; }
+        @keyframes heartBeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        .like-animation { animation: heartBeat 0.3s ease; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="logo-tiktok"><span class="logo-tik">tik</span><span class="logo-tok">tok</span></div>
+    <div class="header-icons">
+        <i class="fas fa-search header-icon" id="openSearchBtn"></i>
+        <button class="register-top-btn" id="authBtn">Войти</button>
+    </div>
+</div>
+
+<div class="tiktok-container" id="tiktokFeed"></div>
+
+<div class="bottom-nav">
+    <div class="nav-item nav-for-you active"><i class="fas fa-home"></i><span>Для вас</span></div>
+    <div class="nav-item nav-friends"><i class="fas fa-user-friends"></i><span>Друзья</span></div>
+    <div class="nav-item nav-upload"><div class="upload-nav"><i class="fas fa-plus"></i></div><span>Загрузить</span></div>
+    <div class="nav-item nav-notifications"><i class="far fa-heart"></i><span>Уведом.</span></div>
+    <div class="nav-item nav-profile"><i class="far fa-user"></i><span>Профиль</span></div>
+</div>
+
+<!-- Модальные окна -->
+<div id="commentsModal" class="modal-full">
+    <div class="modal-header"><h3><i class="far fa-comment-dots"></i> Комментарии</h3><button class="close-modal-btn" data-close="commentsModal">&times;</button></div>
+    <div class="modal-content" id="commentsList"></div>
+    <div style="padding:16px"><input type="text" id="newCommentInput" placeholder="Добавить комментарий..." class="modal-input"><button id="sendCommentBtn" class="modal-send">Отправить</button></div>
+</div>
+<div id="friendsModal" class="modal-full">
+    <div class="modal-header"><h3><i class="fas fa-user-friends"></i> Друзья</h3><button class="close-modal-btn" data-close="friendsModal">&times;</button></div>
+    <div class="modal-content" id="friendsList"></div>
+</div>
+<div id="uploadModal" class="modal-full">
+    <div class="modal-header"><h3><i class="fas fa-plus-circle"></i> Загрузить</h3><button class="close-modal-btn" data-close="uploadModal">&times;</button></div>
+    <div class="modal-content">
+        <div style="text-align:center"><i class="fas fa-cloud-upload-alt" style="font-size:60px;color:#fe2c55;margin-bottom:16px;display:block"></i><p style="margin-bottom:20px">Выберите видео или фото для публикации</p>
+        <input type="file" id="mediaUploadInput" accept="video/*,image/*" style="display:none">
+        <button id="selectMediaBtn" class="modal-send" style="background:#25F4EE;color:#000;margin-bottom:12px">Выбрать файл</button>
+        <div id="uploadPreview" class="upload-preview"></div>
+        <div id="uploadStatus" style="font-size:12px;color:#aaa;margin-top:16px"></div>
+        </div>
+    </div>
+</div>
+<div id="notificationsModal" class="modal-full">
+    <div class="modal-header"><h3><i class="far fa-bell"></i> Уведомления</h3><button class="close-modal-btn" data-close="notificationsModal">&times;</button></div>
+    <div class="modal-content" id="notifList"></div>
+</div>
+<div id="searchModal" class="modal-full">
+    <div class="modal-header"><h3><i class="fas fa-search"></i> Поиск</h3><button class="close-modal-btn" data-close="searchModal">&times;</button></div>
+    <div class="modal-content"><input type="text" id="searchInput" placeholder="Поиск пользователей..." class="modal-input"><div id="searchResults"></div></div>
+</div>
+<div id="profileModal" class="modal-full">
+    <div class="modal-header"><h3><i class="far fa-user"></i> Профиль</h3><button class="close-modal-btn" data-close="profileModal">&times;</button></div>
+    <div class="modal-content" id="profileContent"></div>
+</div>
+<div id="authModal" class="modal-full">
+    <div class="modal-header"><h3><i class="fab fa-tiktok"></i> Вход / Регистрация</h3><button class="close-modal-btn" data-close="authModal">&times;</button></div>
+    <div class="modal-content"><div class="register-card"><input type="email" id="authEmail" placeholder="Email"><input type="password" id="authPassword" placeholder="Пароль"><button id="loginBtn" class="modal-send" style="margin-bottom:12px">Войти</button><button id="registerBtn" class="modal-send" style="background:#25F4EE;color:#000">Зарегистрироваться</button></div></div>
+</div>
+
+<script>
+    // Хранилище постов
+    let posts = [];
+    let nextId = 4;
+    
+    // Начальные посты (видео)
+    const initialPosts = [
+        { id: "1", type: "video", src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4", authorId: "user_alexa", authorName: "@alexa_vibes", authorAvatar: "https://randomuser.me/api/portraits/women/68.jpg", caption: "🔥 TikTok с загрузкой видео и фото! Пробуй 🔥", music: "оригинальный звук - тренд 2025", likes: 345000, saves: 42500, liked: false, saved: false, comments: [{user: "alexa_vibes", text: "❤️🔥 Это просто огонь!", time: "2ч"},{user: "tiktok_fan", text: "Крутой интерфейс!", time: "1ч"}] },
+        { id: "2", type: "video", src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFunflies.mp4", authorId: "user_mike", authorName: "@mike_fitness", authorAvatar: "https://randomuser.me/api/portraits/men/32.jpg", caption: "💪 Подписывайся на тренировки! Будь в форме 💪", music: "workout motivation - remix", likes: 128000, saves: 22100, liked: false, saved: false, comments: [{user: "mike_fitness", text: "Тренируйся вместе со мной! 💪", time: "3ч"}] },
+        { id: "3", type: "image", src: "https://picsum.photos/id/20/720/1280", authorId: "user_lisa", authorName: "@lisa_art", authorAvatar: "https://randomuser.me/api/portraits/women/44.jpg", caption: "🎨 Красивый закат ❤️", music: "оригинальный звук - lisa", likes: 89400, saves: 12300, liked: false, saved: false, comments: [{user: "lisa_art", text: "Люблю такие моменты", time: "5ч"}] }
+    ];
+    
+    // Загрузка из localStorage
+    function loadPosts() {
+        const saved = localStorage.getItem('tiktok_posts');
+        if(saved) {
+            posts = JSON.parse(saved);
+            nextId = Math.max(...posts.map(p => parseInt(p.id)), 3) + 1;
+        } else {
+            posts = JSON.parse(JSON.stringify(initialPosts));
+        }
+    }
+    function savePosts() { localStorage.setItem('tiktok_posts', JSON.stringify(posts)); }
+    loadPosts();
+    
+    let isRegistered = localStorage.getItem('tiktok_registered') === 'true';
+    let currentUser = localStorage.getItem('tiktok_user') || null;
+    let subscriptions = {user_alexa: false, user_mike: false, user_lisa: false};
+    let friendsList = [];
+    let notifications = [
+        {text: "🔥 @alexa_vibes поставил(а) лайк", time: "1ч"},
+        {text: "💬 Новый комментарий от @mike_fitness", time: "3ч"}
+    ];
+    
+    function formatNum(n){ if(n>=1e6) return (n/1e6).toFixed(1)+"M"; if(n>=1000) return (n/1000).toFixed(1)+"K"; return n.toString(); }
+    
+    function renderFeed() {
+        const container = document.getElementById('tiktokFeed');
+        if(!container) return;
+        container.innerHTML = '';
+        posts.forEach((post, idx) => {
+            const isVideo = post.type === 'video';
+            const mediaTag = isVideo ? 
+                `<video class="media-background" loop muted playsinline><source src="${post.src}" type="video/mp4"></video>` :
+                `<img class="media-background" src="${post.src}" alt="post">`;
+            
+            const card = document.createElement('div');
+            card.className = 'video-card';
+            card.setAttribute('data-post-id', post.id);
+            card.innerHTML = `
+                ${mediaTag}
+                <div class="video-gradient"></div>
+                <div class="avatar-section">
+                    <div class="avatar-ring"><img class="avatar-img" src="${post.authorAvatar}" alt="avatar"></div>
+                    <button class="subscribe-btn" data-user-id="${post.authorId}">Подписаться</button>
+                </div>
+                <div class="right-actions">
+                    <div class="action-btn like-btn" data-post-id="${post.id}"><div class="action-icon"><i class="far fa-heart"></i></div><span class="action-count like-count-${post.id}">${formatNum(post.likes)}</span></div>
+                    <div class="action-btn comment-open-btn" data-post-id="${post.id}"><div class="action-icon"><i class="far fa-comment-dots"></i></div><span class="action-count">${post.comments.length}</span></div>
+                    <div class="action-btn save-btn" data-post-id="${post.id}"><div class="action-icon"><i class="far fa-bookmark"></i></div><span class="action-count save-count-${post.id}">${formatNum(post.saves)}</span></div>
+                    <div class="action-btn share-btn"><div class="action-icon"><i class="fas fa-share"></i></div><span class="action-count">Подел.</span></div>
+                    <div class="action-btn sound-btn"><div class="action-icon"><i class="fas fa-music"></i></div><span class="action-count">${post.music.split(' ')[0]}</span></div>
+                </div>
+                <div class="video-info">
+                    <div class="author-row"><span class="author-name">${post.authorName}</span><i class="fas fa-check-circle verified-badge"></i><span class="subscribe-badge" id="subBadge-${post.id}">Подписаться</span></div>
+                    <div class="caption-text">${post.caption}</div>
+                    <div class="music-info"><i class="fas fa-music"></i> ${post.music}</div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        attachEvents();
+        updateAllUI();
+    }
+    
+    function attachEvents() {
+        document.querySelectorAll('.like-btn').forEach(btn => {
+            btn.removeEventListener('click', likeHandler);
+            btn.addEventListener('click', likeHandler);
+        });
+        document.querySelectorAll('.save-btn').forEach(btn => {
+            btn.removeEventListener('click', saveHandler);
+            btn.addEventListener('click', saveHandler);
+        });
+        document.querySelectorAll('.subscribe-btn').forEach(btn => {
+            btn.removeEventListener('click', subscribeHandler);
+            btn.addEventListener('click', subscribeHandler);
+        });
+        document.querySelectorAll('.comment-open-btn').forEach(btn => {
+            btn.removeEventListener('click', commentOpenHandler);
+            btn.addEventListener('click', commentOpenHandler);
+        });
+        document.querySelectorAll('.share-btn').forEach(btn => {
+            btn.removeEventListener('click', () => alert("📲 Ссылка скопирована!"));
+            btn.addEventListener('click', () => alert("📲 Ссылка скопирована!"));
+        });
+        document.querySelectorAll('.sound-btn').forEach((btn, idx) => {
+            btn.removeEventListener('click', soundHandler);
+            btn.addEventListener('click', soundHandler);
+        });
+        document.querySelectorAll('.avatar-ring').forEach(avatar => {
+            avatar.removeEventListener('click', avatarHandler);
+            avatar.addEventListener('click', avatarHandler);
+        });
+    }
+    
+    function likeHandler(e) {
+        e.stopPropagation();
+        const postId = this.getAttribute('data-post-id');
+        const post = posts.find(p => p.id === postId);
+        if(!post) return;
+        if(!isRegistered){ alert("🔐 Войдите в аккаунт"); return; }
+        if(!post.liked){
+            post.liked = true;
+            post.likes++;
+            const iconDiv = this.querySelector('.action-icon');
+            iconDiv.classList.add('like-animation');
+            setTimeout(()=> iconDiv.classList.remove('like-animation'), 300);
+        } else {
+            post.liked = false;
+            post.likes--;
+        }
+        updatePostUI(postId);
+        savePosts();
+    }
+    
+    function saveHandler(e) {
+        e.stopPropagation();
+        const postId = this.getAttribute('data-post-id');
+        const post = posts.find(p => p.id === postId);
+        if(!post) return;
+        if(!isRegistered){ alert("🔐 Войдите в аккаунт"); return; }
+        if(!post.saved){
+            post.saved = true;
+            post.saves++;
+        } else {
+            post.saved = false;
+            post.saves--;
+        }
+        updatePostUI(postId);
+        savePosts();
+    }
+    
+    function subscribeHandler(e) {
+        e.stopPropagation();
+        const authorId = this.getAttribute('data-user-id');
+        if(!isRegistered){ alert("🔐 Войдите в аккаунт"); return; }
+        subscriptions[authorId] = !subscriptions[authorId];
+        if(subscriptions[authorId]){
+            if(!friendsList.includes(authorId)) friendsList.push(authorId);
+            notifications.unshift({text: `✅ Вы подписались на ${authorId}`, time: "только что"});
+        } else {
+            friendsList = friendsList.filter(f => f !== authorId);
+        }
+        updateAllUI();
+    }
+    
+    function commentOpenHandler(e) {
+        e.stopPropagation();
+        const postId = this.getAttribute('data-post-id');
+        window.currentCommentPost = postId;
+        renderComments(postId);
+        openModal('commentsModal');
+    }
+    
+    function soundHandler(e) {
+        e.stopPropagation();
+        const videoCard = this.closest('.video-card');
+        const videoEl = videoCard.querySelector('.media-background');
+        if(videoEl && videoEl.tagName === 'VIDEO'){
+            if(videoEl.muted){
+                videoEl.muted = false;
+                this.querySelector('.action-icon i').className = "fas fa-volume-up";
+            } else {
+                videoEl.muted = true;
+                this.querySelector('.action-icon i').className = "fas fa-music";
+            }
+        }
+    }
+    
+    function avatarHandler(e) {
+        e.stopPropagation();
+        if(isRegistered && currentUser) document.querySelector('.nav-profile').click();
+        else alert("Войдите в аккаунт");
+    }
+    
+    function updatePostUI(postId) {
+        const post = posts.find(p => p.id === postId);
+        if(!post) return;
+        const likeIcon = document.querySelector(`.like-btn[data-post-id='${postId}'] .action-icon i`);
+        const likeCount = document.querySelector(`.like-count-${postId}`);
+        const saveIcon = document.querySelector(`.save-btn[data-post-id='${postId}'] .action-icon i`);
+        const saveCount = document.querySelector(`.save-count-${postId}`);
+        if(likeIcon){
+            if(post.liked){ likeIcon.className = "fas fa-heart"; likeIcon.style.color = "#fe2c55"; }
+            else { likeIcon.className = "far fa-heart"; likeIcon.style.color = "white"; }
+        }
+        if(likeCount) likeCount.innerText = formatNum(post.likes);
+        if(saveIcon){
+            if(post.saved){ saveIcon.className = "fas fa-bookmark"; saveIcon.style.color = "#ffd966"; }
+            else { saveIcon.className = "far fa-bookmark"; saveIcon.style.color = "white"; }
+        }
+        if(saveCount) saveCount.innerText = formatNum(post.saves);
+        
+        const btn = document.querySelector(`.subscribe-btn[data-user-id='${post.authorId}']`);
+        const badge = document.getElementById(`subBadge-${postId}`);
+        if(btn){
+            if(subscriptions[post.authorId]){
+                btn.innerText = "Подписана ✓";
+                btn.classList.add('subscribed-state');
+            } else {
+                btn.innerText = "Подписаться";
+                btn.classList.remove('subscribed-state');
+            }
+        }
+        if(badge) badge.innerHTML = subscriptions[post.authorId] ? "Подписан(а) ✓" : "Подписаться";
+    }
+    
+    function updateAllUI() {
+        posts.forEach(post => updatePostUI(post.id));
+    }
+    
+    function renderComments(postId) {
+        const post = posts.find(p => p.id === postId);
+        const container = document.getElementById('commentsList');
+        if(!container) return;
+        container.innerHTML = '';
+        if(!post || !post.comments.length){
+            container.innerHTML = '<div style="text-align:center;padding:40px">💬 Нет комментариев</div>';
+            return;
+        }
+        post.comments.forEach(c => {
+            const div = document.createElement('div');
+            div.className = 'comment-item';
+            div.innerHTML = `<div class="avatar-small"><i class="fas fa-user"></i></div><div class="comment-text"><div class="comment-name">@${c.user}</div><div>${c.text}</div><div class="comment-time">${c.time}</div></div>`;
+            container.appendChild(div);
+        });
+    }
+    
+    function addComment(postId, text){
+        if(!isRegistered){ alert("Войдите в аккаунт"); return false; }
+        const post = posts.find(p => p.id === postId);
+        if(post){
+            const userName = currentUser ? currentUser.split('@')[0] : "Гость";
+            post.comments.unshift({user: userName, text: text, time: "только что"});
+            notifications.unshift({text: `💬 Вы оставили комментарий`, time: "только что"});
+            savePosts();
+            return true;
+        }
+        return false;
+    }
+    
+    // Добавление нового поста
+    function addNewPost(file, fileUrl, fileType) {
+        if(!isRegistered){ alert("Войдите в аккаунт для загрузки"); return false; }
+        const newId = (nextId++).toString();
+        const userName = currentUser ? currentUser.split('@')[0] : "user";
+        const newPost = {
+            id: newId,
+            type: fileType,
+            src: fileUrl,
+            authorId: `user_${userName}`,
+            authorName: `@${userName}`,
+            authorAvatar: "https://randomuser.me/api/portraits/lego/1.jpg",
+            caption: `Новая публикация от ${userName} 📱`,
+            music: fileType === "video" ? "оригинальный звук" : "оригинальная музыка",
+            likes: 0,
+            saves: 0,
+            liked: false,
+            saved: false,
+            comments: []
+        };
+        posts.unshift(newPost);
+        savePosts();
+        renderFeed();
+        return true;
+    }
+    
+    // Модалки
+    function openModal(id){ document.getElementById(id).classList.add('active'); }
+    function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+    document.querySelectorAll('.close-modal-btn').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+    });
+    
+    window.currentCommentPost = "1";
+    document.getElementById('sendCommentBtn')?.addEventListener('click', () => {
+        let text = document.getElementById('newCommentInput').value.trim();
+        if(text){
+            addComment(window.currentCommentPost, text);
+            renderComments(window.currentCommentPost);
+            document.getElementById('newCommentInput').value = '';
+        }
+    });
+    
+    // Загрузка файлов
+    document.getElementById('selectMediaBtn')?.addEventListener('click', () => {
+        document.getElementById('mediaUploadInput').click();
+    });
+    document.getElementById('mediaUploadInput')?.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const fileType = file.type.startsWith('video/') ? 'video' : (file.type.startsWith('image/') ? 'image' : null);
+        if(!fileType){ alert("Поддерживаются только видео и фото"); return; }
+        const url = URL.createObjectURL(file);
+        document.getElementById('uploadStatus').innerHTML = '<span style="color:#25F4EE">⏳ Загрузка...</span>';
+        setTimeout(() => {
+            addNewPost(file, url, fileType);
+            document.getElementById('uploadStatus').innerHTML = '<span style="color:#25F4EE">✅ Опубликовано!</span>';
+            setTimeout(() => { document.getElementById('uploadStatus').innerHTML = ''; }, 2000);
+            closeModal('uploadModal');
+            document.getElementById('mediaUploadInput').value = '';
+        }, 500);
+    });
+    
+    document.getElementById('openSearchBtn')?.addEventListener('click', () => openModal('searchModal'));
+    document.getElementById('searchInput')?.addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        const results = ['alexa_vibes', 'mike_fitness', 'lisa_art'].filter(u => u.includes(val));
+        document.getElementById('searchResults').innerHTML = results.map(r => `<div class="friend-item" style="cursor:pointer" onclick="alert('Профиль @${r}')">🔍 @${r}</div>`).join('');
+    });
+    
+    document.querySelector('.nav-friends')?.addEventListener('click', () => {
+        let html = friendsList.length ? friendsList.map(f => `<div class="friend-item"><div class="avatar-small"><i class="fas fa-user"></i></div><div>${f}</div></div>`).join('') : '<div style="padding:20px">👥 Нет друзей</div>';
+        document.getElementById('friendsList').innerHTML = html;
+        openModal('friendsModal');
+    });
+    document.querySelector('.nav-upload')?.addEventListener('click', () => openModal('uploadModal'));
+    document.querySelector('.nav-notifications')?.addEventListener('click', () => {
+        let html = notifications.length ? notifications.slice(0,10).map(n => `<div class="notif-item"><div class="avatar-small"><i class="far fa-heart" style="color:#fe2c55"></i></div><div><strong>${n.text}</strong><div class="comment-time">${n.time}</div></div></div>`).join('') : '<div style="padding:20px">🔔 Нет уведомлений</div>';
+        document.getElementById('notifList').innerHTML = html;
+        openModal('notificationsModal');
+    });
+    document.querySelector('.nav-profile')?.addEventListener('click', () => {
+        if(isRegistered && currentUser){
+            let subsCount = Object.values(subscriptions).filter(v=>v===true).length;
+            let savedCount = posts.filter(p => p.saved).length;
+            document.getElementById('profileContent').innerHTML = `<div style="text-align:center;padding:20px"><div class="avatar-small" style="width:80px;height:80px;margin:0 auto 20px;font-size:40px"><i class="fas fa-user"></i></div><h3>${currentUser.split('@')[0]}</h3><p style="color:#aaa">${currentUser}</p><div style="display:flex;justify-content:space-around;margin:20px 0"><div><strong>${subsCount}</strong><br><span style="font-size:12px">Подписок</span></div><div><strong>${savedCount}</strong><br><span style="font-size:12px">Сохранений</span></div><div><strong>${posts.filter(p => p.liked).length}</strong><br><span style="font-size:12px">Лайков</span></div></div><button id="logoutBtn" class="modal-send" style="background:#3a3a3c">Выйти</button></div>`;
+            openModal('profileModal');
+            document.getElementById('logoutBtn')?.addEventListener('click', () => {
+                localStorage.removeItem('tiktok_registered');
+                localStorage.removeItem('tiktok_user');
+                isRegistered = false;
+                currentUser = null;
+                subscriptions = {user_alexa: false, user_mike: false, user_lisa: false};
+                friendsList = [];
+                posts.forEach(p => { p.liked = false; p.saved = false; });
+                savePosts();
+                renderFeed();
+                document.getElementById('authBtn').innerHTML = "Войти";
+                closeModal('profileModal');
+                alert("Вы вышли");
+            });
+        } else alert("Войдите в аккаунт");
+    });
+    
+    document.getElementById('authBtn')?.addEventListener('click', () => openModal('authModal'));
+    document.getElementById('loginBtn')?.addEventListener('click', () => {
+        let email = document.getElementById('authEmail').value.trim();
+        let pass = document.getElementById('authPassword').value.trim();
+        if(email && pass){
+            localStorage.setItem('tiktok_registered', 'true');
+            localStorage.setItem('tiktok_user', email);
+            isRegistered = true;
+            currentUser = email;
+            document.getElementById('authBtn').innerHTML = `<i class="fas fa-user-circle"></i> ${email.split('@')[0]}`;
+            closeModal('authModal');
+            alert(`Добро пожаловать, ${email}!`);
+            updateAllUI();
+        } else alert("Введите данные");
+    });
+    document.getElementById('registerBtn')?.addEventListener('click', () => {
+        let email = document.getElementById('authEmail').value.trim();
+        let pass = document.getElementById('authPassword').value.trim();
+        if(email && pass){
+            localStorage.setItem('tiktok_registered', 'true');
+            localStorage.setItem('tiktok_user', email);
+            isRegistered = true;
+            currentUser = email;
+            document.getElementById('authBtn').innerHTML = `<i class="fas fa-user-circle"></i> ${email.split('@')[0]}`;
+            closeModal('authModal');
+            alert(`Регистрация успешна!`);
+            updateAllUI();
+        } else alert("Заполните поля");
+    });
+    
+    document.querySelector('.nav-for-you')?.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelector('.nav-for-you').classList.add('active');
+    });
+    
+    // Автовоспроизведение видео
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const media = entry.target.querySelector('.media-background');
+            if(media && media.tagName === 'VIDEO'){
+                if(entry.isIntersecting) media.play().catch(e=>{});
+                else media.pause();
+            }
+        });
+    }, { threshold: 0.6 });
+    
+    function observeVideos() {
+        document.querySelectorAll('.video-card').forEach(card => observer.observe(card));
+    }
+    
+    renderFeed();
+    setTimeout(observeVideos, 100);
+    
+    if(localStorage.getItem('tiktok_registered') === 'true'){
+        isRegistered = true;
+        currentUser = localStorage.getItem('tiktok_user');
+        document.getElementById('authBtn').innerHTML = `<i class="fas fa-user-circle"></i> ${currentUser ? currentUser.split('@')[0] : "Аккаунт"}`;
+    }
+</script>
+</body>
+</html>
